@@ -29,6 +29,16 @@ from typing import Dict, List, Optional
 PROTOCOL_VERSION = 1
 
 
+def local_ip() -> str:
+    """IP-адреса цього комп'ютера в локальній мережі (пакети фактично не надсилаються)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+
+
 @dataclass(frozen=True)
 class PeerInfo:
     id: str
@@ -71,7 +81,10 @@ class Peer:
     def __init__(self, service, host: str = "127.0.0.1", port: int = 9001,
                  peer_id: Optional[str] = None):
         self.service = service              # CrawlerService цього вузла
-        self.info = PeerInfo(peer_id or uuid.uuid4().hex[:8], host, port)
+        self.bind_host = host
+        # при прослуховуванні всіх інтерфейсів (0.0.0.0) іншим вузлам повідомляємо реальну IP-адресу
+        public = local_ip() if host in ("0.0.0.0", "") else host
+        self.info = PeerInfo(peer_id or uuid.uuid4().hex[:8], public, port)
         self.known: Dict[str, PeerInfo] = {}
         self._seen_queries: set = set()
         self._lock = threading.Lock()
@@ -94,7 +107,7 @@ class Peer:
                 self.wfile.write(response)
 
         socketserver.ThreadingTCPServer.allow_reuse_address = True
-        self._server = socketserver.ThreadingTCPServer((self.info.host, self.info.port), Handler)
+        self._server = socketserver.ThreadingTCPServer((self.bind_host, self.info.port), Handler)
         self._server.daemon_threads = True
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
         self._event(f"Вузол {self.info.id} слухає {self.info.address}")
