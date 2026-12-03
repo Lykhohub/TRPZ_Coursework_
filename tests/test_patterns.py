@@ -10,7 +10,7 @@ from collections import Counter
 from crawler.cleaning import AdHandler, PageCleaner, ScriptHandler, StyleHandler
 from crawler.db import Database
 from crawler.fetchers import CachingFetcherProxy, FetchResult, PageFetcher
-from crawler.memento import CrawlHistory
+from crawler.memento import CrawlHistory, CrawlMemento
 from crawler.models import CrawlSession, Page, Site
 from crawler.parsing import extract_links, parse_html
 from crawler.repositories import UnitOfWork
@@ -62,6 +62,25 @@ class RepositoryTests(Base):
         self.assertEqual(self.uow.sites.get_or_create("example.com").id, site.id)
         self.uow.sites.delete(site.id)
         self.assertIsNone(self.uow.sites.get(site.id))
+
+    def test_cascade_delete(self):
+        s = self.uow.sessions.add(CrawlSession(start_url="http://t/"))
+        site = self.uow.sites.get_or_create("t")
+        page = self.uow.pages.add(Page(session_id=s.id, site_id=site.id, url="http://t/", status_code=200))
+        from crawler.models import SearchResult
+        self.uow.results.add(SearchResult(session_id=s.id, page_id=page.id, term="x", snippet="x y"))
+        self.uow.sessions.delete(s.id)
+        self.assertEqual((len(self.uow.pages.list()), len(self.uow.results.list())), (0, 0))
+        self.assertIsNotNone(self.uow.sites.get(site.id))      # сайт не залежить від сесії
+
+    def test_special_queries(self):
+        site = self.uow.sites.get_or_create("a.com")
+        for _ in range(3):
+            self.uow.sites.register_visit(site)
+        self.uow.sites.register_visit(self.uow.sites.get_or_create("b.com"), error=True)
+        top = self.uow.sites.top_sites()
+        self.assertEqual([x.domain for x in top], ["a.com", "b.com"])
+        self.assertEqual(top[1].errors_count, 1)
 
 
 class ProxyTests(unittest.TestCase):
@@ -134,7 +153,6 @@ class TemplateMethodAndMementoTests(Base):
         self.assertEqual(t1.state.pages_done, 1)
         self.assertEqual(len(history), 1)
         # новий об'єкт задачі відновлюється зі знімка, збереженого в БД
-        from crawler.memento import CrawlMemento
         saved = CrawlMemento.deserialize(self.uow.sessions.get(s.id).state_json)
         t2 = TermSearchTask(s, FakeFetcher(), self.uow)
         t2.restore_state(saved)
@@ -176,6 +194,23 @@ class ParsingTests(unittest.TestCase):
     def test_links(self):
         doc = parse_html('<a href="/x#top">x</a><a href="mailto:a@b">m</a><a href="https://e.com/y">y</a>')
         self.assertEqual(extract_links(doc, "http://t/"), [("http://t/x", "x"), ("https://e.com/y", "y")])
+
+
+class P2PTests(Base):
+    def test_search_across_peers(self):
+        from crawler.p2p.peer import Peer
+        from crawler.service import CrawlerService
+        a = Peer(CrawlerService(os.path.join(self.tmp, "a.db"), fetcher=FakeFetcher()), port=9301, peer_id="A").start()
+        b = Peer(CrawlerService(os.path.join(self.tmp, "b.db"), fetcher=FakeFetcher()), port=9302, peer_id="B").start()
+        try:
+            b.connect("127.0.0.1", 9301)
+            self.assertIn("A", b.known)
+            self.assertIn("B", a.known)                            # A дізнався про B з HELLO
+            a.service.start("http://t.local/", term="python", wait=True)
+            results = b.search_network("python")
+            self.assertTrue(results and all(r["peer"] == "A" for r in results))
+        finally:
+            a.stop(); b.stop()
 
 
 if __name__ == "__main__":
