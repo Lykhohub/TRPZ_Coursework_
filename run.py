@@ -12,9 +12,9 @@ import webbrowser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from crawler.p2p.peer import Peer          # noqa: E402
-from crawler.service import CrawlerService  # noqa: E402
-from crawler.web.app import Views, serve    # noqa: E402
+from crawler.p2p.peer import Peer
+from crawler.service import CrawlerService
+from crawler.web.app import Views, serve
 
 
 def main():
