@@ -1,21 +1,3 @@
-"""Лабораторна робота №9 — однорангова (P2P) взаємодія.
-
-Кожен екземпляр програми — рівноправний вузол (Peer): він одночасно
-є сервером (приймає запити по TCP) і клієнтом (надсилає запити іншим).
-Центрального сервера немає. Обмін — JSON-повідомлення, одне на рядок.
-
-Повідомлення протоколу:
-  HELLO   {peer}                 — знайомство; у відповідь PEERS (gossip-обмін списком вузлів)
-  PEERS   {peers: [...]}         — відомі вузли
-  SEARCH  {term, ttl, query_id}  — розподілений пошук по базах усіх вузлів;
-                                   вузол відповідає своїми результатами і пересилає
-                                   запит сусідам, поки ttl > 0 (захист від циклів — query_id)
-  RESULTS {results: [...]}
-  CRAWL   {url, term, ...}       — доручити вузлу сканування (розподіл роботи)
-  ACCEPTED{session_id}
-  STATS   {}                     — статистика вузла
-  ERROR   {message}
-"""
 from __future__ import annotations
 
 import json
@@ -30,7 +12,6 @@ PROTOCOL_VERSION = 1
 
 
 def local_ip() -> str:
-    """IP-адреса цього комп'ютера в локальній мережі (пакети фактично не надсилаються)."""
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.connect(("10.255.255.255", 1))
@@ -51,8 +32,6 @@ class PeerInfo:
 
 
 class PeerProtocol:
-    """Кодування/декодування повідомлень і надсилання запиту іншому вузлу."""
-
     @staticmethod
     def encode(msg_type: str, **payload) -> bytes:
         return (json.dumps({"v": PROTOCOL_VERSION, "type": msg_type, **payload},
@@ -76,13 +55,10 @@ class PeerProtocol:
 
 
 class Peer:
-    """Вузол P2P-мережі сканерів."""
-
     def __init__(self, service, host: str = "127.0.0.1", port: int = 9001,
                  peer_id: Optional[str] = None):
-        self.service = service              # CrawlerService цього вузла
+        self.service = service
         self.bind_host = host
-        # при прослуховуванні всіх інтерфейсів (0.0.0.0) іншим вузлам повідомляємо реальну IP-адресу
         public = local_ip() if host in ("0.0.0.0", "") else host
         self.info = PeerInfo(peer_id or uuid.uuid4().hex[:8], public, port)
         self.known: Dict[str, PeerInfo] = {}
@@ -91,7 +67,6 @@ class Peer:
         self._server: Optional[socketserver.ThreadingTCPServer] = None
         self.events: List[str] = []
 
-    # ----------------------- серверна частина -----------------------
     def start(self) -> "Peer":
         peer = self
 
@@ -102,7 +77,7 @@ class Peer:
                     return
                 try:
                     response = peer.dispatch(PeerProtocol.decode(line))
-                except Exception as e:  # некоректне повідомлення не валить вузол
+                except Exception as e:
                     response = PeerProtocol.encode("ERROR", message=str(e))
                 self.wfile.write(response)
 
@@ -133,7 +108,7 @@ class Peer:
     def _on_search(self, msg):
         qid, term, ttl = msg["query_id"], msg["term"], int(msg.get("ttl", 0))
         with self._lock:
-            if qid in self._seen_queries:            # запит уже оброблявся — цикл у мережі
+            if qid in self._seen_queries:
                 return PeerProtocol.encode("RESULTS", results=[])
             self._seen_queries.add(qid)
         results = self._local_results(term)
@@ -156,9 +131,7 @@ class Peer:
         return PeerProtocol.encode("STATS", peer=self.info.id, sessions=len(self.service.sessions()),
                                    sites=sites)
 
-    # ----------------------- клієнтська частина -----------------------
     def connect(self, host: str, port: int) -> List[PeerInfo]:
-        """Підключитися до відомого вузла та дізнатися про інших (bootstrap)."""
         reply = PeerProtocol.request(host, port, "HELLO", peer=asdict(self.info))
         added = []
         for p in reply.get("peers", []):
@@ -166,7 +139,6 @@ class Peer:
             if info.id != self.info.id and info.id not in self.known:
                 self._add_peer(info)
                 added.append(info)
-        # повідомляємо новим знайомим про себе
         for info in added:
             if info.port != port or info.host != host:
                 try:
@@ -176,7 +148,6 @@ class Peer:
         return added
 
     def search_network(self, term: str, ttl: int = 2) -> List[dict]:
-        """Пошук терміна в локальній базі та в базах усіх досяжних вузлів."""
         qid = uuid.uuid4().hex
         with self._lock:
             self._seen_queries.add(qid)
@@ -188,8 +159,7 @@ class Peer:
                                     **options, **{"from": self.info.id})
 
     def distribute(self, urls: List[str], term: str = "", **options) -> List[dict]:
-        """Розподіляє список стартових адрес між собою та відомими вузлами (по колу)."""
-        nodes = [None] + list(self.known)       # None — цей вузол
+        nodes = [None] + list(self.known)
         replies = []
         for i, url in enumerate(urls):
             node = nodes[i % len(nodes)]
@@ -204,7 +174,6 @@ class Peer:
         p = self.known[peer_id]
         return PeerProtocol.request(p.host, p.port, "STATS")
 
-    # ----------------------- допоміжне -----------------------
     def _local_results(self, term: str) -> List[dict]:
         rows = self.service.uow.results.search(term)
         return [dict(r, peer=self.info.id) for r in rows]

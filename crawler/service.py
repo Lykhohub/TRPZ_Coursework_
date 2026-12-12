@@ -1,5 +1,3 @@
-"""Сервісний шар: керує сесіями сканування у фонових потоках.
-Через нього працюють і веб-інтерфейс, і P2P-вузол."""
 from __future__ import annotations
 
 import json
@@ -28,13 +26,11 @@ class CrawlerService:
         self._stop_flags: Dict[int, threading.Event] = {}
         self._histories: Dict[int, CrawlHistory] = defaultdict(CrawlHistory)
         self._logs: Dict[int, List[str]] = defaultdict(list)
-        # сесії, що «зависли» у running після аварійного виходу, вважаємо призупиненими
         for s in self.uow.sessions.list():
             if s.status == "running":
                 s.status = "paused"
                 self.uow.sessions.update(s)
 
-    # ---------------- керування скануванням ----------------
     def start(self, start_url: str, term: str = "", task_type: str = "term",
               max_depth: int = 2, max_pages: int = 30, wait: bool = False) -> CrawlSession:
         session = self.uow.sessions.add(CrawlSession(
@@ -74,7 +70,7 @@ class CrawlerService:
         def worker():
             try:
                 task.run(should_stop=flag.is_set)
-            except Exception as e:  # помилку показуємо в журналі сесії
+            except Exception as e:
                 session.status = "failed"
                 self.uow.sessions.update(session)
                 self._log(session.id, f"Помилка: {e}")
@@ -97,7 +93,6 @@ class CrawlerService:
     def _log(self, session_id: int, msg: str) -> None:
         self._logs[session_id].append(msg)
 
-    # ---------------- читання даних для UI ----------------
     def sessions(self):
         return self.uow.sessions.list()
 

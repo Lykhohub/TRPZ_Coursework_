@@ -1,15 +1,3 @@
-"""Лабораторна робота №8 — шаблон «Composite».
-
-Структура просканованого сайту як дерево «частина — ціле»:
-  SiteComponent — Component: спільний інтерфейс для розділу та сторінки.
-  PageLeaf      — Leaf: окрема сторінка.
-  SiteSection   — Composite: розділ сайту (сегмент шляху URL), містить
-                  підрозділи та сторінки.
-Клієнт однаково викликає count_pages(), total_size(), total_matches(),
-render() і export() як для однієї сторінки, так і для всього сайту.
-export() зберігає знайдені дані як структурований набір HTML-файлів
-(папки = розділи сайту, index.html у кожній папці).
-"""
 from __future__ import annotations
 
 import html
@@ -32,7 +20,6 @@ class SiteComponent(ABC):
         self.name = name
         self.parent: Optional[SiteSection] = None
 
-    # операції, спільні для листків і контейнерів
     @abstractmethod
     def count_pages(self) -> int: ...
 
@@ -44,13 +31,12 @@ class SiteComponent(ABC):
 
     @abstractmethod
     def render(self, level: int = 0) -> str:
-        """HTML-представлення фрагмента дерева (вкладений список)."""
+        pass
 
     @abstractmethod
     def export(self, directory: str) -> List[str]:
-        """Записує файли й повертає список створених шляхів."""
+        pass
 
-    # керування дітьми — тільки в контейнера
     def is_composite(self) -> bool:
         return False
 
@@ -121,7 +107,7 @@ class SiteSection(SiteComponent):
         for c in self.children:
             if isinstance(c, SiteSection) and c.name == name:
                 return c
-        return self.add(SiteSection(name))  # type: ignore[return-value]
+        return self.add(SiteSection(name))
 
     def count_pages(self):
         return sum(c.count_pages() for c in self.children)
@@ -167,14 +153,13 @@ class SiteSection(SiteComponent):
 
 def build_site_tree(pages: Iterable[Page], matches: Dict[int, int] = None,
                     snippets: Dict[int, List[str]] = None) -> SiteSection:
-    """Будує дерево з плоского списку сторінок: кожен сегмент шляху — розділ."""
     matches, snippets = matches or {}, snippets or {}
     pages = [p for p in pages if 200 <= p.status_code < 300]
     root = SiteSection(urlparse(pages[0].url).netloc if pages else "site")
     for page in pages:
         segments = [s for s in urlparse(page.url).path.split("/") if s]
         if segments and "." in segments[-1]:
-            segments = segments[:-1]                  # останній сегмент — файл
+            segments = segments[:-1]
         elif segments and not urlparse(page.url).path.endswith("/"):
             segments = segments[:-1]
         node = root

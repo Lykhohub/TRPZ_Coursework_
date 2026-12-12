@@ -1,5 +1,3 @@
-"""Розбір HTML у просте DOM-дерево та витягання з нього даних
-(заголовок, метадані, посилання, текст)."""
 from __future__ import annotations
 
 from html.parser import HTMLParser
@@ -14,8 +12,6 @@ BLOCK_TAGS = {"p", "div", "section", "article", "li", "ul", "ol", "h1", "h2", "h
 
 
 class Node:
-    """Вузол DOM. Для текстових вузлів tag == '#text'."""
-
     def __init__(self, tag: str, attrs: Optional[Dict[str, str]] = None,
                  text: str = "", parent: Optional["Node"] = None):
         self.tag = tag
@@ -38,7 +34,6 @@ class Node:
             self.parent = None
 
     def iter(self):
-        """Обхід дерева в глибину (включно з поточним вузлом)."""
         yield self
         for child in list(self.children):
             yield from child.iter()
@@ -137,7 +132,6 @@ def extract_meta(doc: Node) -> Dict[str, str]:
 
 
 def extract_links(doc: Node, base_url: str) -> List[Tuple[str, str]]:
-    """Повертає список (абсолютна_адреса, текст_посилання) без дублікатів."""
     seen, result = set(), []
     for a in doc.find_all("a"):
         href = a.attrs.get("href", "").strip()

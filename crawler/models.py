@@ -1,4 +1,3 @@
-"""Доменна модель (сутності предметної області) веб-сканера."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -12,7 +11,6 @@ def now_iso() -> str:
 
 @dataclass
 class Site:
-    """Відвіданий сайт (домен) та його статистика."""
     domain: str
     first_visit: str = field(default_factory=now_iso)
     last_visit: str = field(default_factory=now_iso)
@@ -23,23 +21,21 @@ class Site:
 
 @dataclass
 class CrawlSession:
-    """Одне сканування: стартова адреса, шуканий термін, налаштування та стан."""
     start_url: str
     term: str = ""
-    task_type: str = "term"          # term | structure
+    task_type: str = "term"
     max_depth: int = 2
     max_pages: int = 30
-    status: str = "new"              # new | running | paused | finished | failed
+    status: str = "new"
     started_at: str = field(default_factory=now_iso)
     finished_at: Optional[str] = None
     pages_count: int = 0
-    state_json: Optional[str] = None  # серіалізований знімок (Memento)
+    state_json: Optional[str] = None
     id: Optional[int] = None
 
 
 @dataclass
 class Page:
-    """Завантажена та очищена сторінка."""
     session_id: int
     site_id: int
     url: str
@@ -49,14 +45,13 @@ class Page:
     content_type: str = ""
     size_bytes: int = 0
     clean_text: str = ""
-    meta_json: str = "{}"            # метадані: description, keywords, видалені елементи...
+    meta_json: str = "{}"
     fetched_at: str = field(default_factory=now_iso)
     id: Optional[int] = None
 
 
 @dataclass
 class Link:
-    """Посилання між сторінками (ребро графа сайту)."""
     from_page_id: int
     to_url: str
     anchor: str = ""
@@ -65,7 +60,6 @@ class Link:
 
 @dataclass
 class SearchResult:
-    """Знайдений фрагмент тексту, що містить шуканий термін."""
     session_id: int
     page_id: int
     term: str

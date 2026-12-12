@@ -1,8 +1,3 @@
-"""Шаблон Repository: класи доступу до даних.
-
-Кожен репозиторій інкапсулює SQL-запити для однієї сутності, тож решта
-програми працює з об'єктами доменної моделі, а не з таблицями.
-"""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -16,8 +11,6 @@ T = TypeVar("T")
 
 
 class Repository(ABC, Generic[T]):
-    """Узагальнений інтерфейс репозиторію (CRUD)."""
-
     @abstractmethod
     def add(self, entity: T) -> T: ...
 
@@ -35,8 +28,6 @@ class Repository(ABC, Generic[T]):
 
 
 class SqliteRepository(Repository[T]):
-    """Базова реалізація для SQLite: SQL будується з полів dataclass."""
-
     table: str = ""
     entity_cls: Type[T]
 
@@ -130,7 +121,6 @@ class SearchResultRepository(SqliteRepository[SearchResult]):
         return [self._to_entity(r) for r in rows]
 
     def search(self, term: str, limit: int = 50) -> List[dict]:
-        """Пошук по всіх збережених результатах (використовується P2P-вузлом)."""
         rows = self.db.query(
             "SELECT r.term, r.snippet, r.occurrences, p.url, p.title "
             "FROM search_results r JOIN pages p ON p.id = r.page_id "
@@ -140,8 +130,6 @@ class SearchResultRepository(SqliteRepository[SearchResult]):
 
 
 class UnitOfWork:
-    """Збирає всі репозиторії над однією БД в одному місці."""
-
     def __init__(self, db: Database):
         self.db = db
         self.sites = SiteRepository(db)

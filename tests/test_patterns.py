@@ -1,6 +1,3 @@
-"""Модульні тести: по одному набору на кожен шаблон проєктування.
-Запуск:  python -m unittest discover -s tests -v
-"""
 import os
 import shutil
 import tempfile
@@ -31,7 +28,6 @@ SITE = {
 
 
 class FakeFetcher(PageFetcher):
-    """Підставний RealSubject без мережі; рахує звернення."""
     def __init__(self):
         self.calls = Counter()
 
@@ -71,7 +67,7 @@ class RepositoryTests(Base):
         self.uow.results.add(SearchResult(session_id=s.id, page_id=page.id, term="x", snippet="x y"))
         self.uow.sessions.delete(s.id)
         self.assertEqual((len(self.uow.pages.list()), len(self.uow.results.list())), (0, 0))
-        self.assertIsNotNone(self.uow.sites.get(site.id))      # сайт не залежить від сесії
+        self.assertIsNotNone(self.uow.sites.get(site.id))
 
     def test_special_queries(self):
         site = self.uow.sites.get_or_create("a.com")
@@ -88,11 +84,11 @@ class ProxyTests(unittest.TestCase):
         real = FakeFetcher()
         proxy = CachingFetcherProxy(real)
         self.assertTrue(proxy.fetch("http://t.local/").ok)
-        self.assertTrue(proxy.fetch("http://t.local/").from_cache)      # другий раз — з кешу
+        self.assertTrue(proxy.fetch("http://t.local/").from_cache)
         self.assertEqual(real.calls["http://t.local/"], 1)
         blocked = proxy.fetch("http://t.local/secret/x.html")
         self.assertEqual(blocked.status, 403)
-        self.assertEqual(real.calls["http://t.local/secret/x.html"], 0)  # до реального об'єкта не дійшло
+        self.assertEqual(real.calls["http://t.local/secret/x.html"], 0)
 
     def test_cache_expires(self):
         now = [0.0]
@@ -116,7 +112,6 @@ class ChainTests(unittest.TestCase):
             self.assertEqual(report[name], 1, name)
 
     def test_first_handler_wins(self):
-        # <script class="ad"> підходить двом обробникам, але видаляє лише перший у ланцюжку
         chain = ScriptHandler()
         chain.set_next(StyleHandler()).set_next(AdHandler())
         doc = parse_html('<script class="ad"></script>')
@@ -134,7 +129,7 @@ class TemplateMethodAndMementoTests(Base):
         self.assertEqual(task.run(), "finished")
         urls = {p.url for p in self.uow.pages.by_session(s.id)}
         self.assertIn("http://t.local/docs/b.html", urls)
-        self.assertNotIn("http://other.com/", urls)                   # чужий домен не скануємо
+        self.assertNotIn("http://other.com/", urls)
         self.assertEqual(task.state.matches, 3)
         self.assertEqual(len(self.uow.results.by_session(s.id)), 2)
 
@@ -148,17 +143,16 @@ class TemplateMethodAndMementoTests(Base):
         s = self._session(term="python")
         history = CrawlHistory()
         t1 = TermSearchTask(s, FakeFetcher(), self.uow, history=history)
-        calls = iter([False, True])                       # одна сторінка, потім пауза
+        calls = iter([False, True])
         self.assertEqual(t1.run(should_stop=lambda: next(calls, True)), "paused")
         self.assertEqual(t1.state.pages_done, 1)
         self.assertEqual(len(history), 1)
-        # новий об'єкт задачі відновлюється зі знімка, збереженого в БД
         saved = CrawlMemento.deserialize(self.uow.sessions.get(s.id).state_json)
         t2 = TermSearchTask(s, FakeFetcher(), self.uow)
         t2.restore_state(saved)
         self.assertEqual(t2.run(), "finished")
         self.assertEqual(t2.state.pages_done, 3)
-        self.assertEqual(len(self.uow.pages.by_session(s.id)), 4)   # 3 сторінки + /secret/ (404, без проксі)
+        self.assertEqual(len(self.uow.pages.by_session(s.id)), 4)
         self.assertEqual(t2.state.matches, 3)
 
     def test_rollback(self):
@@ -182,9 +176,9 @@ class CompositeTests(Base):
         self.assertEqual(root.total_size(), 100)
         self.assertEqual(root.total_matches(), 4)
         docs = root.get_section("docs")
-        self.assertEqual((docs.count_pages(), docs.total_size()), (2, 50))  # однаково для піддерева
+        self.assertEqual((docs.count_pages(), docs.total_size()), (2, 50))
         leaf = PageLeaf(pages[0])
-        self.assertEqual(leaf.count_pages(), 1)                              # і для листка
+        self.assertEqual(leaf.count_pages(), 1)
         files = root.export(os.path.join(self.tmp, "out"))
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "out", "docs", "api", "index.html")))
         self.assertEqual(len([f for f in files if os.path.basename(f) == "index.html"]), 4)
@@ -205,7 +199,7 @@ class P2PTests(Base):
         try:
             b.connect("127.0.0.1", 9301)
             self.assertIn("A", b.known)
-            self.assertIn("B", a.known)                            # A дізнався про B з HELLO
+            self.assertIn("B", a.known)
             a.service.start("http://t.local/", term="python", wait=True)
             results = b.search_network("python")
             self.assertTrue(results and all(r["peer"] == "A" for r in results))

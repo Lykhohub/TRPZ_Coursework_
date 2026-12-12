@@ -1,17 +1,3 @@
-"""Лабораторна робота №6 — шаблон «Memento» (Знімок).
-
-Originator  — CrawlTask (tasks.py): вміє створити знімок свого стану
-              (save_state) та відновитися з нього (restore_state).
-Memento     — CrawlMemento: незмінний об'єкт зі станом сканування
-              (черга адрес, відвідані адреси, лічильники). Зовнішній код
-              не читає і не змінює вміст — лише зберігає.
-Caretaker   — CrawlHistory: зберігає знімки (контрольні точки), не
-              знаючи їх структури; дозволяє повернутися до будь-якої.
-
-Призначення в програмі: призупинити сканування і продовжити його пізніше
-(навіть після перезапуску програми — знімок записується в БД), а також
-відкотитися до попередньої контрольної точки.
-"""
 from __future__ import annotations
 
 import json
@@ -24,7 +10,6 @@ from .models import now_iso
 
 @dataclass
 class CrawlState:
-    """Внутрішній стан сканера (належить Originator)."""
     frontier: Deque[Tuple[str, int]] = field(default_factory=deque)
     visited: Set[str] = field(default_factory=set)
     pages_done: int = 0
@@ -33,9 +18,6 @@ class CrawlState:
 
 
 class CrawlMemento:
-    """Memento. Стан зберігається у вигляді JSON-рядка, тому знімок незмінний
-    і його легко записати в БД."""
-
     def __init__(self, state: CrawlState, label: str = ""):
         self._payload = json.dumps({
             "frontier": list(state.frontier),
@@ -47,8 +29,6 @@ class CrawlMemento:
         self.created_at = now_iso()
         self.label = label or f"{state.pages_done} сторінок"
 
-    # Доступ до стану має лише Originator (за домовленістю — «вузький» інтерфейс
-    # для Caretaker складається тільки з created_at / label / serialize).
     def _restore(self) -> CrawlState:
         data = json.loads(self._payload)
         return CrawlState(frontier=deque(tuple(x) for x in data["frontier"]),
@@ -71,8 +51,6 @@ class CrawlMemento:
 
 
 class CrawlHistory:
-    """Caretaker — історія контрольних точок одного сканування."""
-
     def __init__(self, limit: int = 20):
         self._items: List[CrawlMemento] = []
         self._limit = limit
@@ -89,7 +67,6 @@ class CrawlHistory:
         return self._items[index]
 
     def rollback_to(self, index: int) -> CrawlMemento:
-        """Повертає знімок і відкидає всі пізніші."""
         memento = self._items[index]
         del self._items[index + 1:]
         return memento

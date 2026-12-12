@@ -1,11 +1,3 @@
-"""Лабораторна робота №5 — шаблон «Chain of Responsibility».
-
-Очищення сторінки від несемантичних елементів (реклама, JavaScript,
-стилі, трекери, приховані блоки, коментарі). Кожен вузол DOM передається
-по ланцюжку обробників; перший обробник, який «впізнав» вузол, видаляє
-його і зупиняє передачу. Якщо жоден не впізнав — вузол залишається.
-Новий тип сміття додається новим обробником без зміни решти коду.
-"""
 from __future__ import annotations
 
 import re
@@ -21,17 +13,14 @@ TRACKER_DOMAINS = ("doubleclick", "googlesyndication", "adservice", "analytics",
 
 
 class CleaningHandler(ABC):
-    """Handler: зберігає посилання на наступний обробник."""
-
     def __init__(self):
         self._next: Optional[CleaningHandler] = None
 
     def set_next(self, handler: "CleaningHandler") -> "CleaningHandler":
         self._next = handler
-        return handler            # дозволяє будувати ланцюжок a.set_next(b).set_next(c)
+        return handler
 
     def handle(self, node: Node, report: Counter) -> bool:
-        """Повертає True, якщо вузол видалено якимось обробником ланцюжка."""
         if self.can_handle(node):
             node.remove()
             report[self.name] += 1
@@ -49,19 +38,16 @@ class CleaningHandler(ABC):
 
 
 class ScriptHandler(CleaningHandler):
-    """JavaScript: <script>, <noscript>."""
     def can_handle(self, node):
         return node.tag in ("script", "noscript")
 
 
 class StyleHandler(CleaningHandler):
-    """Стилі: <style>, <link rel=stylesheet>."""
     def can_handle(self, node):
         return node.tag == "style" or (node.tag == "link" and "stylesheet" in node.attrs.get("rel", ""))
 
 
 class AdHandler(CleaningHandler):
-    """Реклама: елементи з class/id типу ad, banner, sponsor, promo."""
     def can_handle(self, node):
         if node.is_text:
             return False
@@ -70,7 +56,6 @@ class AdHandler(CleaningHandler):
 
 
 class TrackerHandler(CleaningHandler):
-    """Трекери: iframe/img з рекламних та аналітичних доменів, піксель 1x1."""
     def can_handle(self, node):
         if node.tag not in ("iframe", "img"):
             return False
@@ -80,7 +65,6 @@ class TrackerHandler(CleaningHandler):
 
 
 class HiddenHandler(CleaningHandler):
-    """Приховані елементи: атрибут hidden, aria-hidden, display:none."""
     def can_handle(self, node):
         style = node.attrs.get("style", "").replace(" ", "").lower()
         return ("hidden" in node.attrs or node.attrs.get("aria-hidden") == "true"
@@ -88,13 +72,11 @@ class HiddenHandler(CleaningHandler):
 
 
 class CommentHandler(CleaningHandler):
-    """HTML-коментарі."""
     def can_handle(self, node):
         return node.tag == "#comment"
 
 
 class NavigationHandler(CleaningHandler):
-    """Службова навігація: меню, футер, бічні блоки."""
     def can_handle(self, node):
         return node.tag in ("nav", "footer", "aside")
 
@@ -109,9 +91,6 @@ def build_default_chain(remove_navigation: bool = True) -> CleaningHandler:
 
 
 class PageCleaner:
-    """Клієнт ланцюжка: проходить по DOM і віддає кожен вузол першому обробнику.
-    Також прибирає атрибути-обробники подій (onclick, onload ...)."""
-
     def __init__(self, chain: Optional[CleaningHandler] = None):
         self.chain = chain or build_default_chain()
 
@@ -119,7 +98,7 @@ class PageCleaner:
         report: Counter = Counter()
         for node in list(doc.iter()):
             if node is doc or not self._attached(node, doc):
-                continue                      # вузол вже видалено разом із предком
+                continue
             if not self.chain.handle(node, report):
                 for attr in [a for a in node.attrs if a.lower().startswith("on")]:
                     del node.attrs[attr]

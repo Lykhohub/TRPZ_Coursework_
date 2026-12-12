@@ -1,4 +1,3 @@
-"""Підключення до SQLite та створення структури бази даних."""
 import sqlite3
 import threading
 
@@ -65,9 +64,6 @@ CREATE INDEX IF NOT EXISTS ix_results_term    ON search_results(term);
 
 
 class Database:
-    """Тонка обгортка над sqlite3: одне з'єднання, захищене блокуванням
-    (сканування виконується у фоновому потоці, а UI читає дані паралельно)."""
-
     def __init__(self, path: str = "crawler.db"):
         self.path = path
         self._conn = sqlite3.connect(path, check_same_thread=False)

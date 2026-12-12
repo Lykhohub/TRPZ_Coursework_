@@ -1,9 +1,3 @@
-"""Точка входу: запускає вузол веб-сканера з графічним інтерфейсом у браузері.
-
-    python run.py                                    # UI: http://127.0.0.1:8080, P2P: 9001
-    python run.py --port 8081 --p2p-port 9002 --db node2.db --peer 127.0.0.1:9001
-    python run.py --demo                             # додатково запустити демо-сайт на :8000
-"""
 import argparse
 import os
 import sys

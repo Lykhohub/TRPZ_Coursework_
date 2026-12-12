@@ -1,12 +1,3 @@
-"""Графічний інтерфейс користувача — локальний веб-застосунок (відкривається в браузері).
-
-Форми:
-  /            — «Нове сканування» + список сесій
-  /session     — «Результати сканування»: журнал, знайдені фрагменти, дерево сайту,
-                 пауза/продовження/знімки, експорт у HTML
-  /stats       — «Статистика відвіданих сайтів»
-  /peers       — «P2P-мережа»: вузли, розподілений пошук, доручення сканування
-"""
 from __future__ import annotations
 
 import html
@@ -80,7 +71,6 @@ class Views:
         self.s = service
         self.peer = peer
 
-    # ---------- Форма 1: нове сканування ----------
     def index(self) -> str:
         rows = "".join(
             f"<tr><td>#{x.id}</td><td><a href='/session?id={x.id}'>{e(x.start_url)}</a></td>"
@@ -101,7 +91,6 @@ class Views:
 <tr><th>№</th><th>Адреса</th><th>Термін</th><th>Задача</th><th>Сторінок</th><th>Статус</th><th>Початок</th></tr>
 {rows}</table></div>""")
 
-    # ---------- Форма 2: результати сканування ----------
     def session(self, sid: int) -> str:
         x = self.s.session(sid)
         if x is None:
@@ -161,7 +150,6 @@ class Views:
 <tr><th>HTTP</th><th>Глиб.</th><th>URL</th><th>Заголовок</th><th>Байт</th></tr>{page_rows}</table></div>
 """, refresh=running)
 
-    # ---------- Форма 3: статистика ----------
     def stats(self) -> str:
         sites = "".join(f"<tr><td>{e(s.domain)}</td><td>{s.pages_visited}</td><td>{s.errors_count}</td>"
                         f"<td>{e(s.first_visit)}</td><td>{e(s.last_visit)}</td></tr>"
@@ -174,7 +162,6 @@ class Views:
 <div class="card"><table><tr><th>Домен</th><th>Відвідано сторінок</th><th>Помилок</th><th>Перший візит</th>
 <th>Останній візит</th></tr>{sites}</table></div>""")
 
-    # ---------- Форма 4: P2P ----------
     def peers(self, search_term: str = "", results: Optional[list] = None, message: str = "") -> str:
         if self.peer is None:
             return layout("P2P", "<h1>P2P вимкнено</h1><p>Запустіть з параметром --p2p-port</p>")
