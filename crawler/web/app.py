@@ -40,7 +40,7 @@ mark{background:#ffe28a}
 def layout(title: str, body: str, refresh: bool = False) -> str:
     meta = '<meta http-equiv="refresh" content="2">' if refresh else ""
     return f"""<!doctype html><html lang="uk"><head><meta charset="utf-8">{meta}
-<title>{e(title)} — Web Crawler</title><style>{CSS}</style></head><body>
+<title>{e(title)} – Web Crawler</title><style>{CSS}</style></head><body>
 <header><b>🕷 Web Crawler</b><nav><a href="/">Нове сканування</a><a href="/stats">Статистика</a>
 <a href="/peers">P2P-мережа</a></nav></header><main>{body}</main></body></html>"""
 
@@ -74,7 +74,7 @@ class Views:
     def index(self) -> str:
         rows = "".join(
             f"<tr><td>#{x.id}</td><td><a href='/session?id={x.id}'>{e(x.start_url)}</a></td>"
-            f"<td>{e(x.term) or '—'}</td><td>{'пошук терміна' if x.task_type == 'term' else 'структура'}</td>"
+            f"<td>{e(x.term) or '–'}</td><td>{'пошук терміна' if x.task_type == 'term' else 'структура'}</td>"
             f"<td>{x.pages_count}</td><td>{badge(x.status)}</td><td class='muted'>{e(x.started_at)}</td></tr>"
             for x in self.s.sessions()) or "<tr><td colspan=7 class='muted'>Ще немає сканувань</td></tr>"
         return layout("Нове сканування", f"""
@@ -127,7 +127,7 @@ class Views:
         return layout(f"Сесія #{sid}", f"""
 <h1>Сесія #{sid} {badge(x.status)}</h1>
 <div class="card"><div class="row">
- <div style="flex:1"><b>{e(x.start_url)}</b><div class="muted">термін: «{e(x.term) or '—'}» · глибина {x.max_depth}
+ <div style="flex:1"><b>{e(x.start_url)}</b><div class="muted">термін: «{e(x.term) or '–'}» · глибина {x.max_depth}
  · ліміт {x.max_pages} · оброблено сторінок: {x.pages_count} · початок {e(x.started_at)}
  {(' · завершено ' + e(x.finished_at)) if x.finished_at else ''}</div></div>
  {controls}{export}</div>
@@ -230,7 +230,7 @@ def make_handler(views: Views, export_dir: str):
                 return self._send(views.peers())
             if url.path.startswith("/files/"):
                 return self._serve_file(url.path[len("/files/"):])
-            self._send(layout("404", "<h1>404 — сторінку не знайдено</h1>"), 404)
+            self._send(layout("404", "<h1>404 – сторінку не знайдено</h1>"), 404)
 
         def _serve_file(self, rel: str):
             rel = posixpath.normpath(urllib.parse.unquote(rel)).lstrip("/")

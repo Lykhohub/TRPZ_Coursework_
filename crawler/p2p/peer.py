@@ -188,7 +188,7 @@ class Peer:
                                              query_id=qid, **{"from": self.info.id})
                 results += reply.get("results", [])
             except OSError:
-                self._event(f"Вузол {p.id} ({p.address}) недоступний — видалено")
+                self._event(f"Вузол {p.id} ({p.address}) недоступний – видалено")
                 with self._lock:
                     self.known.pop(p.id, None)
         return results

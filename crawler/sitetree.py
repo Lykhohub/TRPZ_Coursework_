@@ -134,12 +134,12 @@ class SiteSection(SiteComponent):
                 sub = os.path.join(directory, _slug(c.name))
                 created += c.export(sub)
                 rows.append(f'<li>📁 <a href="{_slug(c.name)}/index.html">{html.escape(c.name)}</a> '
-                            f'— {c.count_pages()} стор.</li>')
+                            f'– {c.count_pages()} стор.</li>')
             else:
                 created += c.export(directory)
                 rows.append(f'<li><a href="{c.file_name()}">'
                             f'{html.escape(c.page.title or c.name)}</a>'
-                            f'{" — збігів: " + str(c.matches) if c.matches else ""}</li>')
+                            f'{" – збігів: " + str(c.matches) if c.matches else ""}</li>')
         index = os.path.join(directory, "index.html")
         up = '<p><a href="../index.html">↑ вгору</a></p>' if self.parent else ""
         with open(index, "w", encoding="utf-8") as f:

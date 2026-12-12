@@ -17,7 +17,7 @@ def main():
     ap.add_argument("--port", type=int, default=8080, help="порт веб-інтерфейсу")
     ap.add_argument("--db", default="crawler.db", help="файл бази даних SQLite")
     ap.add_argument("--export-dir", default="export")
-    ap.add_argument("--p2p-port", type=int, default=9001, help="порт P2P-вузла (0 — вимкнути)")
+    ap.add_argument("--p2p-port", type=int, default=9001, help="порт P2P-вузла (0 – вимкнути)")
     ap.add_argument("--peer", action="append", default=[], help="адреса відомого вузла host:port")
     ap.add_argument("--demo", action="store_true", help="запустити демо-сайт на порту 8000")
     ap.add_argument("--no-browser", action="store_true")
@@ -40,7 +40,7 @@ def main():
 
     httpd = serve(Views(service, peer), args.host, args.port, args.export_dir)
     url = f"http://{args.host}:{args.port}/"
-    print(f"Web Crawler запущено: {url}  (Ctrl+C — вихід)")
+    print(f"Web Crawler запущено: {url}  (Ctrl+C – вихід)")
     if peer:
         print(f"P2P-вузол {peer.info.id} на {peer.info.address}")
     if not args.no_browser:
